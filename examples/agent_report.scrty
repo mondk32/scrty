@@ -1,0 +1,45 @@
+# Agent-style task: summarize an application log that was imported into the sandbox.
+# Required permissions: fs.read, fs.write
+
+fn parse_line(line) {
+    let parts = split(line, " ");
+    if len(parts) < 2 {
+        throw "malformed log line: " + line;
+    }
+    return {"level": parts[0], "text": join(slice(parts, 1, len(parts)), " ")};
+}
+
+let raw = tool("fs.read", {"path": "logs/app.log"});
+let counts = {};
+let problems = [];
+let malformed = 0;
+
+for line in split(trim(raw), "\n") {
+    try {
+        let entry = parse_line(line);
+        let level = entry["level"];
+        if contains(counts, level) {
+            counts[level] = counts[level] + 1;
+        } else {
+            counts[level] = 1;
+        }
+        if level == "ERROR" {
+            push(problems, entry["text"]);
+        }
+    } catch e {
+        malformed = malformed + 1;
+    }
+}
+
+let report = "Log summary\n";
+for level in sort(keys(counts)) {
+    report = report + level + ": " + str(counts[level]) + "\n";
+}
+report = report + "Malformed lines: " + str(malformed) + "\n";
+report = report + "Errors:\n";
+for text in problems {
+    report = report + "  - " + text + "\n";
+}
+
+tool("fs.write", {"path": "out/report.txt", "content": report});
+print(report);

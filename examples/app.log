@@ -1,0 +1,8 @@
+INFO service started
+INFO listening on port 8080
+WARN disk usage at 81 percent
+ERROR failed to connect to database
+INFO retrying connection
+ERROR timeout while reading config
+garbage
+INFO shutdown complete
